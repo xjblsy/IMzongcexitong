@@ -1,0 +1,127 @@
+@startchen
+
+' 实体定义
+entity "班级" as CLASS {
+  "班级编号" as ClassID <<key>>
+  "班级名称" as ClassName
+}
+
+entity "学生" as STUDENT {
+  "学号" as StudentID <<key>>
+  "姓名" as StudentName
+}
+
+entity "学年" as ACADEMIC_YEAR {
+  "学年编号" as YearID <<key>>
+  "学年名称" as YearName
+}
+
+entity "填报表" as REPORT_FORM {
+  "填报单号" as FormID <<key>>
+  "填报说明" as FormDesc
+}
+
+entity "填报内容" as REPORT_DETAIL {
+  "内容编号" as DetailID <<key>>
+  "申报细节" as Details
+}
+
+entity "证明材料" as PROOF_MATERIAL {
+  "材料编号" as MaterialID <<key>>
+  "文件信息" as FileInfo
+}
+
+entity "审核人员" as AUDITOR {
+  "人员编号" as AuditorID <<key>>
+  "身份" as Role
+}
+
+entity "测评总结果" as FINAL_RESULT {
+  "结果编号" as ResultID <<key>>
+  "各项分数" as Scores
+  "总成绩" as TotalScore
+  "测评等级" as Grade
+  "排名" as Ranking
+}
+
+entity "测评规则" as EVAL_RULE {
+  "规则编号" as RuleID <<key>>
+  "规则名称" as RuleName
+  "运算规则" as RuleLogic
+}
+
+entity "测评项目" as EVAL_ITEM {
+  "项目编号" as ItemID <<key>>
+  "项目名称" as ItemName
+}
+
+' 关系定义
+relationship "归属" as BELONG {
+}
+
+relationship "包含(学生)" as STU_CONTAINS {
+}
+
+relationship "提交" as SUBMIT {
+  "提交时间" as SubmitTime
+  "提交状态" as Status
+}
+
+relationship "包含(内容)" as CONTAINS {
+}
+
+relationship "提供" as PROVIDE {
+}
+
+relationship "审核" as AUDIT {
+  "审核时间" as AuditTime
+  "审核结果" as AuditResult
+}
+
+relationship "生成" as GENERATE {
+}
+
+relationship "配置" as CONFIG {
+}
+
+relationship "设定" as SET {
+}
+
+' 连线与基数约束
+' 1. 学生归属班级 (N:1)
+STUDENT -N- BELONG
+BELONG -1- CLASS
+
+' 2. 学生提交填报表 (M:N，需结合学年，体现不同学年可交多份)
+STUDENT -M- SUBMIT
+SUBMIT -N- REPORT_FORM
+
+' 3. 填报表与学年关联 (N:1)
+REPORT_FORM -N- CONFIG
+CONFIG -1- ACADEMIC_YEAR
+
+' 4. 填报表包含填报内容 (1:N)
+REPORT_FORM -1- CONTAINS
+CONTAINS -N- REPORT_DETAIL
+
+' 5. 填报内容提供证明材料 (1:N)
+REPORT_DETAIL -1- PROVIDE
+PROVIDE -N- PROOF_MATERIAL
+
+' 6. 填报内容被审核人员审核 (M:N)
+REPORT_DETAIL -M- AUDIT
+AUDIT -N- AUDITOR
+
+' 7. 学生生成测评总结果 (1:N)
+STUDENT -1- GENERATE
+GENERATE -N- FINAL_RESULT
+
+' 8. 测评总结果关联学年 (N:1)
+FINAL_RESULT -N- SET
+SET -1- ACADEMIC_YEAR
+
+' 9. 测评规则与测评项目 (1:N，使用独立关系)
+EVAL_RULE -1- STU_CONTAINS
+STU_CONTAINS -N- EVAL_ITEM
+
+@endchen

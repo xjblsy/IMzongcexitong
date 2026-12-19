@@ -1,0 +1,291 @@
+@startchen
+
+' 学生综合测评数据库 E-R 图（完善版 v2）
+' 在优化版（13 实体 14 联系）基础上补齐业务概念层缺口：
+'   1. 公示环节：新增「公示批次」，学年 1:0..1 公示批次（SHA-256 校验码是其属性）；
+'   2. 审核范围：新增「审核人员—班级」绑定联系（初审必绑，辅导员/终审可空=院系范围）；
+'   3. AI 初审：新增「AI初审草稿」，申报条目 1:N 草稿，草稿只作参考；
+'   4. 环外监督：新增「监督异议」，辅导员对条目标记异议（只标记不审批）；
+'   5. 公示完整性：新增「豁免登记」，按（学号，学年编号）登记，与测评档案同键；
+'   6. 规则演进：新增测评规则自引用「派生版本」联系（版本链，禁止自环）。
+' 共计 17 个实体、23 个联系。
+' 刻意不纳入概念层的纯工程表（物理设计解决）：5 张审计/日志表、3 张快照表、
+' 提交日志、志愿时长排名档位表——它们服务"留痕/对比/防篡改"，不承载业务实体。
+
+' ==================== 实体定义 ====================
+entity "班级" as CLASS {
+  "班级编号" as ClassID <<key>>
+  "班级名称" as ClassName
+}
+
+entity "学生" as STUDENT {
+  "学号" as StudentID <<key>>
+  "姓名" as StudentName
+  "入学年" as GradeYear
+}
+
+entity "学年" as ACADEMIC_YEAR {
+  "学年编号" as YearID <<key>>
+  "学年名称" as YearName
+  "开始日期" as StartDate
+  "结束日期" as EndDate
+  "测评状态" as YearStatus
+}
+
+entity "学生学年测评" as STUDENT_YEAR_EVAL {
+  "学号" as EvalStudentID <<key>>
+  "学年编号" as EvalYearID <<key>>
+  "档案状态" as EvalStatus
+  "创建时间" as CreatedAt
+}
+
+entity "豁免登记" as ASSESSMENT_EXEMPTION {
+  "学年编号" as ExemptYearID <<key>>
+  "学号" as ExemptStudentID <<key>>
+  "豁免原因" as ExemptReason
+  "登记人" as CreatedBy
+}
+
+entity "填报表" as REPORT_FORM {
+  "填报单号" as FormID <<key>>
+  "填报说明" as FormDesc
+  "提交时间" as SubmitTime
+  "提交状态" as SubmitStatus
+  "最后修改时间" as UpdatedAt
+}
+
+entity "填报内容" as REPORT_DETAIL {
+  "内容编号" as DetailID <<key>>
+  "申报细节" as Details
+  "申报分值" as ClaimedScore
+  "发生日期" as OccurredOn
+  "内容状态" as DetailStatus
+}
+
+entity "证明材料" as PROOF_MATERIAL {
+  "材料编号" as MaterialID <<key>>
+  "文件名称" as FileName
+  "存储位置" as StorageURI
+  "文件摘要" as FileHash
+  "上传时间" as UploadedAt
+}
+
+entity "审核人员" as AUDITOR {
+  "人员编号" as AuditorID <<key>>
+  "姓名" as AuditorName
+  "审核角色" as AuditorRole
+}
+
+entity "审核记录" as AUDIT_RECORD {
+  "审核记录编号" as AuditID <<key>>
+  "审核阶段" as AuditStage
+  "审核轮次" as AuditRound
+  "审核时间" as AuditTime
+  "审核结果" as AuditResult
+  "审核意见" as AuditComment
+}
+
+entity "AI初审草稿" as AI_DRAFT {
+  "草稿编号" as DraftID <<key>>
+  "来源" as DraftSource
+  "建议分" as SuggestedScore
+  "置信度" as Confidence
+  "采纳状态" as DraftStatus
+}
+
+entity "监督异议" as SUPERVISION_NOTE {
+  "记录编号" as NoteID <<key>>
+  "异议内容" as NoteText
+  "提出时间" as CreatedAt
+}
+
+entity "公示批次" as PUBLICATION_BATCH {
+  "学年编号" as BatchYearID <<key>>
+  "校验码" as Checksum
+}
+
+entity "测评总结果" as FINAL_RESULT {
+  "结果编号" as ResultID <<key>>
+  "总成绩" as TotalScore
+  "测评等级" as Grade
+  "排名" as Ranking
+  "生成时间" as GeneratedAt
+}
+
+entity "项目得分" as ITEM_SCORE {
+  "结果编号" as ScoreResultID <<key>>
+  "项目编号" as ScoreItemID <<key>>
+  "原始分" as RawScore
+  "核定分" as ApprovedScore
+}
+
+entity "测评规则" as EVAL_RULE {
+  "规则编号" as RuleID <<key>>
+  "规则名称" as RuleName
+  "规则版本" as RuleVersion
+  "运算规则" as RuleLogic
+  "生效日期" as EffectiveDate
+}
+
+entity "测评项目" as EVAL_ITEM {
+  "项目编号" as ItemID <<key>>
+  "项目名称" as ItemName
+  "项目类别" as ItemCategory
+  "权重" as Weight
+  "分值上限" as ScoreLimit
+  "材料要求" as MaterialRequirement
+}
+
+' ==================== 关系定义 ====================
+relationship "归属" as BELONG {
+}
+relationship "参与测评" as PARTICIPATE {
+}
+relationship "对应学年" as IN_YEAR {
+}
+relationship "形成表单" as OWN_FORM {
+}
+relationship "包含内容" as CONTAINS_DETAIL {
+}
+relationship "归入项目" as CLASSIFY_ITEM {
+}
+relationship "提供材料" as PROVIDE_MATERIAL {
+}
+relationship "产生审核记录" as HAS_AUDIT {
+}
+relationship "执行审核" as PERFORM_AUDIT {
+}
+relationship "绑定班级" as BIND_CLASS {
+}
+relationship "生成草稿" as AI_GENERATE {
+}
+relationship "采纳" as ADOPT {
+}
+relationship "标记异议" as MARK_NOTE {
+}
+relationship "出具" as NOTE_BY {
+}
+relationship "豁免(学生侧)" as EXEMPT {
+}
+relationship "豁免(学年侧)" as EXEMPT_YEAR {
+}
+relationship "生成结果" as GENERATE_RESULT {
+}
+relationship "包含项目得分" as CONTAINS_SCORE {
+}
+relationship "对应得分项目" as SCORE_FOR_ITEM {
+}
+relationship "公示" as PUBLISH {
+}
+relationship "采用规则" as USE_RULE {
+}
+relationship "定义项目" as DEFINE_ITEM {
+}
+relationship "派生版本" as DERIVE {
+}
+
+' ==================== 连线与基数约束 ====================
+' 1. 每名学生归属一个班级，一个班级包含多名学生
+STUDENT -N- BELONG
+BELONG -1- CLASS
+
+' 2. 学生与学年通过"学生学年测评"关联
+'    STUDENT_YEAR_EVAL 以（学号，学年编号）为联合主键，直接保证每生每学年仅一份档案
+STUDENT -1- PARTICIPATE
+PARTICIPATE -N- STUDENT_YEAR_EVAL
+
+ACADEMIC_YEAR -1- IN_YEAR
+IN_YEAR -N- STUDENT_YEAR_EVAL
+
+' 3. 一份学生学年测评档案形成一份可反复修改的填报表
+STUDENT_YEAR_EVAL -1- OWN_FORM
+OWN_FORM -1- REPORT_FORM
+
+' 4. 一份填报表包含多条填报内容
+REPORT_FORM -1- CONTAINS_DETAIL
+CONTAINS_DETAIL -N- REPORT_DETAIL
+
+' 5. 每条填报内容必须归入一个测评项目；一个项目可对应多条填报内容
+REPORT_DETAIL -N- CLASSIFY_ITEM
+CLASSIFY_ITEM -1- EVAL_ITEM
+
+' 6. 一条填报内容可提供零份或多份证明材料（零参与由业务规则说明）
+REPORT_DETAIL -1- PROVIDE_MATERIAL
+PROVIDE_MATERIAL -N- PROOF_MATERIAL
+
+' 7. 审核记录实体支持同一内容经历初审、驳回后复审、终审等多轮审核
+REPORT_DETAIL -1- HAS_AUDIT
+HAS_AUDIT -N- AUDIT_RECORD
+
+AUDITOR -1- PERFORM_AUDIT
+PERFORM_AUDIT -N- AUDIT_RECORD
+
+' 8. 审核范围：审核人员与班级的绑定联系
+'    初审必须绑定班级（SQL 以 CHECK 强制）；辅导员/终审可限定班级，留空表示院系范围
+AUDITOR -N- BIND_CLASS
+BIND_CLASS -1- CLASS
+
+' 9. AI 初审：一条申报条目可多次生成草稿；草稿只作参考，人工终审决定分数
+REPORT_DETAIL -1- AI_GENERATE
+AI_GENERATE -N- AI_DRAFT
+
+' 10. 草稿被采纳或覆盖时绑定对应审核记录；未决定时不出现该联系（0..1）
+AI_DRAFT -N- ADOPT
+ADOPT -1- AUDIT_RECORD
+
+' 11. 辅导员环外监督：对条目标记异议（只标记不审批）
+REPORT_DETAIL -1- MARK_NOTE
+MARK_NOTE -N- SUPERVISION_NOTE
+
+AUDITOR -1- NOTE_BY
+NOTE_BY -N- SUPERVISION_NOTE
+
+' 12. 豁免登记：按（学号，学年编号）联合主键，与测评档案同键；
+'     未建档学生也可先登记豁免（公示完整性校验用），故经学生与学年两侧关联，
+'     不挂在测评档案实体上；同一（学生，学年）至多一条豁免。
+STUDENT -1- EXEMPT
+EXEMPT -N- ASSESSMENT_EXEMPTION
+
+ACADEMIC_YEAR -1- EXEMPT_YEAR
+EXEMPT_YEAR -N- ASSESSMENT_EXEMPTION
+
+' 13. 测评完成后最多生成一份总结果；未完成时可以暂时没有结果
+STUDENT_YEAR_EVAL -1- GENERATE_RESULT
+GENERATE_RESULT -1- FINAL_RESULT
+
+' 14. "各项分数"拆分为项目得分，避免在总结果中保存非原子复合属性
+FINAL_RESULT -1- CONTAINS_SCORE
+CONTAINS_SCORE -N- ITEM_SCORE
+
+EVAL_ITEM -1- SCORE_FOR_ITEM
+SCORE_FOR_ITEM -N- ITEM_SCORE
+
+' 15. 公示：每学年至多公示一次——未公示学年暂无批次（0..1），已公示学年不能退回
+ACADEMIC_YEAR -1- PUBLISH
+PUBLISH -1- PUBLICATION_BATCH
+
+' 16. 每个学年采用一个确定版本的测评规则，同一规则版本可用于多个学年
+ACADEMIC_YEAR -N- USE_RULE
+USE_RULE -1- EVAL_RULE
+
+' 17. 一套规则定义多个测评项目
+EVAL_RULE -1- DEFINE_ITEM
+DEFINE_ITEM -N- EVAL_ITEM
+
+' 18. 规则版本链：子规则沿 parent_rule_id 指向父版本，根版本无父，CHECK 禁止自环
+EVAL_RULE -1- DERIVE
+DERIVE -N- EVAL_RULE
+
+' ==================== 需在关系模式中继续落实的约束 ====================
+' A. 填报单号在学生学年测评中唯一；结果编号在学生学年测评中至多出现一次。
+' B. 同一结果下（结果编号，项目编号）唯一。
+' C. 审核轮次应按填报内容递增，终审通过后禁止普通用户修改申报内容。
+' D. 证明材料的访问由审核角色和测评档案归属共同控制，并保留访问日志。
+' E. 每学年至多一个公示批次；公示后学年不可退回；校验码按"学年|批次时刻|
+'    每名学生(学号:总分:名次:A/B1/B2/C)"计算，任何人可重算比对防篡改。
+' F. 初审审核人必须绑定班级（CHECK 强制）；辅导员/终审可留空表示院系范围。
+' G. AI 草稿只作参考：最终分数以审核记录为准；草稿被采纳/覆盖后绑定审核记录。
+' H. 监督异议只标记不审批；豁免登记用于公示名单完整性——在册学生必须
+'    "已建档"或"已登记豁免"，否则拒绝公示（防止漏评与优秀配额失真）。
+
+@endchen

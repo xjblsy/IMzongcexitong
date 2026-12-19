@@ -1,0 +1,433 @@
+@startchen
+
+' 学生综合测评数据库 E-R 图（数据库现状对照版 v3）
+' 依据当前 MySQL 库真实落库情况绘制：28 张基表全量收录（23 业务 + 5 审计），
+' 连线严格按真实外键绘制，与概念层终版（17 实体）互为对照：
+'   概念层终版 = 业务地图（刻意不画纯工程表）；
+'   本图 = 落地终态（如实呈现全部物理表）。
+' 本图要点：
+'   1. 五张审计表（隐私访问/越权/管理操作/状态变更/基础分变更日志）刻意不设外键，
+'      图中以"无连线"呈现——审计写入绝不因业务数据被删而失败；
+'   2. submission_snapshot_item 的 item_id/project_id、review_snapshot_item 的
+'      project_id、review_snapshot_evidence 的 evidence_id 均为快照字段而非外键，
+'      故不画连线（仅 submission_id/review_id 是真实外键）；
+'   3. 派生量不列为实体属性：evidence.sha256、assessment_project.component/category、
+'      application_item.corresponding_slot 为 VIRTUAL 生成列；总分等级/排名在
+'      视图与过程实时计算；13 个视图、43 个存储过程、37 个触发器不是实体，不收录；
+'   4. application_item 的 volunteer_hours 列（v24）与 supervision_note（v19）
+'      已并入实体属性，反映最新库结构。
+
+' ==================== 实体定义 ====================
+' —— 主数据 ——
+entity "班级" as CLASS {
+  "班级编号" as ClassID <<key>>
+  "班级名称" as ClassName
+}
+
+entity "学生" as STUDENT {
+  "学号" as StudentID <<key>>
+  "姓名" as StudentName
+  "入学年" as GradeYear
+  "登录名" as LoginName
+}
+
+entity "测评规则" as EVAL_RULE {
+  "规则编号" as RuleID <<key>>
+  "适用年级口径" as Cohort
+  "B1公式" as B1Formula
+  "优秀比例" as ExcellentRatio
+  "A满分" as ACap
+  "B1满分" as B1Cap
+  "父版本" as ParentRuleID
+}
+
+entity "学年" as ACADEMIC_YEAR {
+  "学年编号" as YearID <<key>>
+  "学年名称" as YearName
+  "起止日期" as StartEnd
+  "开放时刻" as OpensAt
+  "截止时刻" as DeadlineAt
+  "学年状态" as YearStatus
+}
+
+entity "测评项目" as EVAL_ITEM {
+  "项目编号" as ItemID <<key>>
+  "规则匹配键" as RuleKey
+  "项目名称" as ItemName
+  "单项上限" as ScoreCap
+  "累计上限" as TotalCap
+  "条数上限" as MaxItems
+}
+
+' —— 测评档案与豁免 ——
+entity "学生学年测评" as STU_YEAR_EVAL {
+  "学号" as EvalStudentID <<key>>
+  "学年编号" as EvalYearID <<key>>
+  "班级快照" as ClassSnapshot
+  "规则编号" as RuleID
+  "A分" as AScore
+  "B1原始输入" as B1Input
+  "A不合格" as AFailed
+  "学业不合格" as AcadFailed
+}
+
+entity "豁免登记" as EXEMPTION {
+  "学年编号" as ExemptYearID <<key>>
+  "学号" as ExemptStudentID <<key>>
+  "豁免原因" as ExemptReason
+  "登记人" as CreatedBy
+}
+
+' —— 申报 ——
+entity "填报表" as APP_FORM {
+  "填报单号" as FormID <<key>>
+  "提交状态" as FormStatus
+  "提交时间" as SubmitTime
+  "轮次" as RoundNo
+}
+
+entity "提交记录" as SUB_LOG {
+  "提交编号" as SubmissionID <<key>>
+  "轮次" as RoundNo
+  "提交时间" as SubmittedAt
+}
+
+entity "提交条目快照" as SUB_SNAP {
+  "提交编号" as SnapSubmissionID <<key>>
+  "条目编号(快照)" as SnapItemID <<key>>
+  "项目编号(快照)" as SnapProjectID
+  "申报细节" as Details
+  "申报分" as ClaimedScore
+}
+
+entity "填报内容" as APP_ITEM {
+  "内容编号" as DetailID <<key>>
+  "申报细节" as Details
+  "申报分值" as ClaimedScore
+  "发生日期" as OccurredOn
+  "内容状态" as DetailStatus
+  "论文题目" as PaperTitle
+  "是否通讯作者" as IsCorresponding
+  "志愿时长" as VolunteerHours
+  "初审分" as InitialScore
+  "终审分" as FinalScore
+}
+
+entity "证明材料" as EVIDENCE {
+  "材料编号" as EvidenceID <<key>>
+  "文件名称" as FileName
+  "存储位置" as StorageURI
+  "文件正文" as FileBody
+  "是否有效" as Active
+}
+
+' —— 审核 ——
+entity "审核人员" as REVIEWER {
+  "人员编号" as ReviewerID <<key>>
+  "姓名" as ReviewerName
+  "审核角色" as ReviewRole
+  "班级编号" as ClassID
+  "登录名" as LoginName
+}
+
+entity "审核记录" as REVIEW_REC {
+  "审核记录编号" as ReviewID <<key>>
+  "审核阶段" as Stage
+  "审核轮次" as RoundNo
+  "修正次数" as Revision
+  "审核结果" as Decision
+  "审核意见" as Opinion
+  "核定分" as ApprovedScore
+}
+
+entity "审核快照" as REVIEW_SNAP {
+  "审核记录编号" as SnapReviewID <<key>>
+  "项目编号(快照)" as SnapProjectID
+  "申报细节" as Details
+  "申报分" as ClaimedScore
+}
+
+entity "附件快照" as REVIEW_SNAP_EV {
+  "审核记录编号" as SevReviewID <<key>>
+  "材料编号(快照)" as SevEvidenceID <<key>>
+}
+
+entity "监督异议" as SUP_NOTE {
+  "记录编号" as NoteID <<key>>
+  "异议内容" as NoteText
+  "提出时间" as CreatedAt
+}
+
+entity "AI初审草稿" as AI_REVIEW {
+  "草稿编号" as DraftID <<key>>
+  "来源" as DraftSource
+  "模型" as Model
+  "提示版本" as PromptVersion
+  "建议分" as SuggestedScore
+  "置信度" as Confidence
+  "采纳状态" as DraftStatus
+  "绑定审核记录" as ReviewID
+}
+
+' —— 结果与公示 ——
+entity "测评总结果" as FINAL_RESULT {
+  "结果编号" as ResultID <<key>>
+  "总成绩" as TotalScore
+}
+
+entity "分项得分" as COMP_SCORE {
+  "结果编号" as ScoreResultID <<key>>
+  "组件" as Component <<key>>
+  "得分" as Score
+}
+
+entity "年级排名" as RANKING {
+  "学年编号" as RankYearID <<key>>
+  "学号" as RankStudentID <<key>>
+  "名次" as RankNo
+}
+
+entity "公示批次" as PUB_BATCH {
+  "学年编号" as BatchYearID <<key>>
+  "校验码" as Checksum
+}
+
+entity "志愿档分" as VOL_BAND {
+  "学年编号" as BandYearID <<key>>
+  "学号" as BandStudentID <<key>>
+  "时长合计" as Hours
+  "年级名次" as RankNo
+  "参与人数" as ParticipantCount
+  "档分" as BandScore
+}
+
+' —— 审计/日志（刻意无外键，图中无连线） ——
+entity "隐私访问日志" as PRIV_LOG {
+  "日志编号" as AccessID <<key>>
+  "审核人员" as ReviewerID
+  "条目编号" as ItemID
+  "材料编号" as EvidenceID
+  "访问时间" as AccessedAt
+}
+
+entity "越权日志" as DENIED_LOG {
+  "日志编号" as DeniedID <<key>>
+  "登录名" as LoginName
+  "拒绝原因" as Reason
+  "时间" as DeniedAt
+}
+
+entity "管理操作日志" as ADMIN_LOG {
+  "日志编号" as OpID <<key>>
+  "操作者" as OperatorLogin
+  "动作" as Action
+  "目标" as TargetID
+  "时间" as OperatedAt
+}
+
+entity "状态变更日志" as STATUS_LOG {
+  "日志编号" as ChangeID <<key>>
+  "实体类型" as EntityType
+  "旧状态" as OldStatus
+  "新状态" as NewStatus
+  "操作者" as ChangedBy
+}
+
+entity "基础分变更日志" as BASE_LOG {
+  "日志编号" as ChangeID <<key>>
+  "学号" as StudentID
+  "学年编号" as YearID
+  "A分前后值" as AOldNew
+  "B1前后值" as B1OldNew
+  "不合格标记前后" as FlagOldNew
+}
+
+' ==================== 关系定义（连线严格按真实外键） ====================
+relationship "归属" as BELONG {
+}
+relationship "定义项目" as DEFINE_ITEM {
+}
+relationship "派生版本" as DERIVE {
+}
+relationship "建档学生" as OF_STUDENT {
+}
+relationship "档案学年" as IN_YEAR {
+}
+relationship "班级快照" as SNAP_CLASS {
+}
+relationship "档案规则" as PER_RULE {
+}
+relationship "豁免学生" as EXEMPT_STU {
+}
+relationship "豁免学年" as EXEMPT_YEAR {
+}
+relationship "表单档案" as FORM_OF {
+}
+relationship "表单学年" as FORM_YEAR {
+}
+relationship "提交留痕" as LOG_FORM {
+}
+relationship "快照入档" as SNAP_IN_LOG {
+}
+relationship "条目表单" as IN_FORM {
+}
+relationship "归入项目" as CLASSIFY_ITEM {
+}
+relationship "提供材料" as PROOF_FOR {
+}
+relationship "绑定班级" as BIND_CLASS {
+}
+relationship "审核条目" as REVIEW_ITEM {
+}
+relationship "审核执行者" as BY_REVIEWER {
+}
+relationship "标记条目" as NOTE_ITEM {
+}
+relationship "异议出具者" as NOTE_BY {
+}
+relationship "快照对应审核" as SNAP_FOR {
+}
+relationship "附件快照对应" as SE_FOR {
+}
+relationship "结果档案" as RESULT_OF {
+}
+relationship "结果学年" as RESULT_YEAR {
+}
+relationship "分项归属" as IN_RESULT {
+}
+relationship "排名结果" as RANK_RES {
+}
+relationship "草稿条目" as DRAFT_ITEM {
+}
+relationship "草稿采纳" as DRAFT_IN {
+}
+relationship "公示" as PUBLISH {
+}
+relationship "档分学年" as VB_YEAR {
+}
+relationship "档分学生" as VB_STU {
+}
+
+' ==================== 连线 ====================
+' 主数据
+STUDENT -N- BELONG
+BELONG -1- CLASS
+
+EVAL_ITEM -N- DEFINE_ITEM
+DEFINE_ITEM -1- EVAL_RULE
+
+' 规则版本链：parent_rule_id 自引用，根版本无父，CHECK 禁止自环
+EVAL_RULE -1- DERIVE
+DERIVE -N- EVAL_RULE
+
+' 测评档案：复合主键（学号，学年编号）；班级快照与规则为落库外键
+STU_YEAR_EVAL -N- OF_STUDENT
+OF_STUDENT -1- STUDENT
+
+STU_YEAR_EVAL -N- IN_YEAR
+IN_YEAR -1- ACADEMIC_YEAR
+
+STU_YEAR_EVAL -N- SNAP_CLASS
+SNAP_CLASS -1- CLASS
+
+STU_YEAR_EVAL -N- PER_RULE
+PER_RULE -1- EVAL_RULE
+
+' 豁免：复合主键（学年，学号），可与档案并存（未建档也可先豁免）
+EXEMPTION -N- EXEMPT_STU
+EXEMPT_STU -1- STUDENT
+
+EXEMPTION -N- EXEMPT_YEAR
+EXEMPT_YEAR -1- ACADEMIC_YEAR
+
+' 填报表：复合外键 (student_id, year_id) 指向测评档案 + 学年外键
+APP_FORM -N- FORM_OF
+FORM_OF -1- STU_YEAR_EVAL
+
+APP_FORM -N- FORM_YEAR
+FORM_YEAR -1- ACADEMIC_YEAR
+
+' 提交留痕与快照：仅 submission_id 是真实外键
+SUB_LOG -N- LOG_FORM
+LOG_FORM -1- APP_FORM
+
+SUB_SNAP -N- SNAP_IN_LOG
+SNAP_IN_LOG -1- SUB_LOG
+
+' 申报条目与材料
+APP_ITEM -N- IN_FORM
+IN_FORM -1- APP_FORM
+
+APP_ITEM -N- CLASSIFY_ITEM
+CLASSIFY_ITEM -1- EVAL_ITEM
+
+EVIDENCE -N- PROOF_FOR
+PROOF_FOR -1- APP_ITEM
+
+' 审核范围：class_id 可空（初审必填由 CHECK 强制，空表示院系范围）
+REVIEWER -N- BIND_CLASS
+BIND_CLASS -1- CLASS
+
+REVIEW_REC -N- REVIEW_ITEM
+REVIEW_ITEM -1- APP_ITEM
+
+REVIEW_REC -N- BY_REVIEWER
+BY_REVIEWER -1- REVIEWER
+
+' 辅导员环外监督：只标记不审批
+SUP_NOTE -N- NOTE_ITEM
+NOTE_ITEM -1- APP_ITEM
+
+SUP_NOTE -N- NOTE_BY
+NOTE_BY -1- REVIEWER
+
+' 审核快照：review_id 为真实外键，project_id/evidence_id 为快照字段不连线
+REVIEW_SNAP -1- SNAP_FOR
+SNAP_FOR -1- REVIEW_REC
+
+REVIEW_SNAP_EV -N- SE_FOR
+SE_FOR -1- REVIEW_REC
+
+' 结果：复合外键指向测评档案；分项、排名挂结果
+FINAL_RESULT -N- RESULT_OF
+RESULT_OF -1- STU_YEAR_EVAL
+
+FINAL_RESULT -N- RESULT_YEAR
+RESULT_YEAR -1- ACADEMIC_YEAR
+
+COMP_SCORE -N- IN_RESULT
+IN_RESULT -1- FINAL_RESULT
+
+RANKING -N- RANK_RES
+RANK_RES -1- FINAL_RESULT
+
+' AI 草稿：条目外键 + 可空的审核记录外键（采纳/覆盖时绑定）
+AI_REVIEW -N- DRAFT_ITEM
+DRAFT_ITEM -1- APP_ITEM
+
+AI_REVIEW -N- DRAFT_IN
+DRAFT_IN -1- REVIEW_REC
+
+' 公示批次与学年 1:1（每学年至多公示一次，未公示无批次）
+PUB_BATCH -1- PUBLISH
+PUBLISH -1- ACADEMIC_YEAR
+
+' 志愿档分（v24）：公示时按年级排名折算写入
+VOL_BAND -N- VB_YEAR
+VB_YEAR -1- ACADEMIC_YEAR
+
+VOL_BAND -N- VB_STU
+VB_STU -1- STUDENT
+
+' ==================== 本图与概念层终版的对照要点 ====================
+' A. 概念层 17 实体中，13 个一一对应本图业务表；「项目得分」在落库时调整为
+'    按 A/B1/B2/C 组件记分（COMP_SCORE），项目级核定分在 REVIEW_REC 中；
+'    「测评总结果」拆为 FINAL_RESULT + COMP_SCORE + RANKING 三张表。
+' B. 概念层刻意不画的纯工程表在本图全部呈现：SUB_LOG / SUB_SNAP / REVIEW_SNAP /
+'    REVIEW_SNAP_EV / VOL_BAND / 5 张审计日志表。
+' C. 五张审计表无任何连线（无外键）；三张快照表仅挂真实外键，快照字段不连线。
+' D. 本图不含：13 个视图、43 个存储过程、37 个触发器、2 个事件、
+'    VIRTUAL 生成列（sha256/component/category/corresponding_slot）——
+'    它们属于逻辑层与物理层对象，不是概念实体。
+
+@endchen
