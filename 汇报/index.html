@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学生素质综合测评系统 · 数据库课程设计汇报 · 元组</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<style>
+@font-face{font-family:"Noto Serif SC";src:url("assets/fonts/NotoSerifSC-sub.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Noto Sans SC";src:url("assets/fonts/NotoSansSC-sub.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --paper:#FBF7F0; --paper2:#F4EDE1; --ink:#22262E; --ink2:#5A6070;
+  --verm:#B5342A; --teal:#2E5A63; --gold:#C9A227; --gold2:#B8863B;
+  --dark:#141926; --dark2:#1D2432; --line:#E2D8C6;
+  --kai:"Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --body:"Noto Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --mono:"Consolas","Cascadia Code","Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;border-radius:0!important}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;font-weight:400;line-height:1.8;letter-spacing:.01em;overflow-x:hidden}
+::selection{background:var(--gold);color:var(--dark)}
+a{color:var(--teal);text-decoration:none}
+img{display:block;max-width:100%}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* 顶部进度条 + 导航 */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--verm),var(--gold));z-index:99}
+nav{position:sticky;top:0;z-index:90;background:rgba(251,247,240,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:26px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--kai);font-size:19px;font-weight:700;color:var(--ink);white-space:nowrap}
+.brand-mark{width:30px;height:30px;background:var(--verm);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px}
+.nav-links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav-links a{padding:6px 11px;font-size:14px;color:var(--ink2);border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.nav-links a:hover{color:var(--verm)}
+.nav-links a.active{color:var(--verm);border-bottom-color:var(--verm)}
+
+/* Hero */
+header{position:relative;background:linear-gradient(160deg,var(--dark) 0%,var(--dark2) 70%,#232B3B 100%);color:#F2EDE2;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background:radial-gradient(720px 420px at 78% 18%,rgba(201,162,39,.20),transparent 65%),radial-gradient(560px 360px at 12% 88%,rgba(181,52,42,.16),transparent 70%)}
+#dust{position:absolute;inset:0;width:100%;height:100%}
+.hero{position:relative;padding:96px 28px 84px;max-width:1180px;margin:0 auto}
+.kicker{letter-spacing:.35em;font-size:13px;color:var(--gold);margin-bottom:22px}
+.hero h1{font-family:var(--kai);font-size:clamp(40px,6vw,72px);line-height:1.22;font-weight:900;margin-bottom:20px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p.lede{max-width:760px;font-size:18px;color:#C9CDD8;margin-bottom:34px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px}
+.chip{border:1px solid rgba(201,162,39,.45);color:#E4D9B8;padding:5px 14px;font-size:13px;letter-spacing:.06em}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);max-width:860px;margin-bottom:42px}
+.counter{background:rgba(20,25,38,.72);padding:20px 22px}
+.counter strong{display:block;font-family:var(--kai);font-size:40px;font-weight:900;color:var(--gold);line-height:1.1}
+.counter small{color:#AEB4C2;font-size:13px;letter-spacing:.12em}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;font-size:15px;font-weight:700;letter-spacing:.05em;transition:transform .18s,box-shadow .18s,background .18s}
+.btn:hover{transform:translateY(-2px)}
+.btn-gold{background:var(--gold);color:var(--dark)}
+.btn-gold:hover{box-shadow:0 8px 24px rgba(201,162,39,.35)}
+.btn-ghost{border:1px solid rgba(242,237,226,.5);color:#F2EDE2}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+.btn-verm{background:var(--verm);color:#fff}
+.btn-verm:hover{box-shadow:0 8px 24px rgba(181,52,42,.3)}
+
+/* 幕分隔 */
+.act{position:relative;padding:88px 0 30px}
+.act .ghost{position:absolute;top:26px;right:2vw;font-family:var(--kai);font-size:190px;line-height:1;color:rgba(34,38,46,.055);pointer-events:none;user-select:none}
+.act-head{display:flex;align-items:baseline;gap:18px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:36px}
+.act-no{font-family:var(--kai);font-size:15px;color:var(--verm);letter-spacing:.3em}
+.act-head h2{font-family:var(--kai);font-size:clamp(28px,3.6vw,42px);font-weight:900}
+.act-head .sub{margin-left:auto;color:var(--ink2);font-size:14px}
+
+/* 通用卡片 */
+.grid{display:grid;gap:22px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);padding:24px 24px 22px;transition:transform .22s,box-shadow .22s}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(34,38,46,.10)}
+.card.verm{border-top-color:var(--verm)}
+.card.gold{border-top-color:var(--gold)}
+.card h3{font-family:var(--kai);font-size:21px;margin-bottom:10px}
+.card p{font-size:14.5px;color:var(--ink2)}
+.card .idx{font-family:var(--kai);color:var(--gold2);font-size:14px;letter-spacing:.2em;display:block;margin-bottom:6px}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tag{font-size:12px;padding:3px 10px;background:var(--paper2);color:var(--teal);border:1px solid var(--line)}
+
+/* 流程条 */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:34px 0 8px}
+.flow div{background:#fff;padding:16px 12px;text-align:center;position:relative}
+.flow strong{display:block;font-family:var(--kai);font-size:18px;color:var(--verm)}
+.flow small{color:var(--ink2);font-size:12px}
+.flow div+div::before{content:"→";position:absolute;left:-7px;top:50%;transform:translateY(-50%);color:var(--gold2);font-size:14px;background:var(--paper);padding:0 1px;z-index:2}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:14px}
+th{background:var(--dark);color:#E8E2D2;font-weight:600;text-align:left;padding:10px 14px;font-size:13px;letter-spacing:.06em}
+td{padding:9px 14px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--paper2)}
+td.num{font-family:var(--mono);color:var(--verm);font-weight:700}
+.table-scroll{overflow-x:auto}
+
+/* 架构层 */
+.layers{display:grid;gap:14px;margin-bottom:30px}
+.layer{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center;background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);padding:20px 24px}
+.layer:nth-child(2){border-left-color:var(--verm)}
+.layer:nth-child(3){border-left-color:var(--gold)}
+.layer h3{font-family:var(--kai);font-size:20px}
+.layer h3 small{display:block;font-family:var(--body);font-size:12px;color:var(--ink2);letter-spacing:.14em;margin-top:2px}
+.layer p{font-size:14px;color:var(--ink2)}
+.layer-arrow{text-align:center;color:var(--gold2);font-size:20px;line-height:1;margin:-6px 0}
+
+/* ER 图 */
+.er-frame{background:#fff;border:1px solid var(--line);padding:18px;margin-bottom:26px}
+.er-frame svg{width:100%;height:auto;display:block}
+.er-node rect{fill:var(--paper);stroke:var(--teal);stroke-width:1.4}
+.er-node.key rect{stroke:var(--verm)}
+.er-node text{font-family:var(--body);fill:var(--ink)}
+.er-node .t{font-size:14px;font-weight:700}
+.er-node .c{font-size:10.5px;fill:var(--ink2)}
+.er-edge{fill:none;stroke:var(--gold2);stroke-width:1.5}
+.er-label{font-size:10.5px;fill:var(--verm);font-family:var(--mono)}
+.er-cap{font-size:13px;color:var(--ink2);margin-top:10px}
+
+/* ER 三版对照（第三幕） */
+.motto{background:var(--dark);color:#F2EDE2;border:1px solid #2A3242;padding:26px 30px;margin-bottom:26px}
+.motto p{font-family:var(--kai);font-size:19px;line-height:2;color:#E8E2D2}
+.motto b{color:var(--gold)}
+.motto .five{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.motto .five span{border:1px solid rgba(201,162,39,.45);color:#E4D9B8;padding:3px 12px;font-size:12.5px;letter-spacing:.2em}
+.er-compare{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:10px}
+.er-ver{background:#fff;border:1px solid var(--line);border-top:3px solid var(--teal);padding:16px;cursor:zoom-in;transition:transform .22s,box-shadow .22s}
+.er-ver:nth-child(2){border-top-color:var(--verm)}
+.er-ver:nth-child(3){border-top-color:var(--gold)}
+.er-ver:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(34,38,46,.10)}
+.er-ver .imgwrap{height:290px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;padding:8px;margin-bottom:12px;overflow:hidden}
+.er-ver .imgwrap img{width:100%;height:100%;object-fit:contain}
+.er-ver h3{font-family:var(--kai);font-size:18px;margin-bottom:6px}
+.er-ver h3 .ver{color:var(--gold2);font-size:13px;letter-spacing:.16em;margin-right:8px;font-weight:400}
+.er-ver p{font-size:13px;color:var(--ink2)}
+.er-note{font-size:13px;color:var(--ink2);text-align:center;margin-bottom:26px}
+.counters--wide .counter strong{font-size:32px}
+
+/* 代码块 */
+.sqlblock{background:var(--dark);color:#D8DCE6;border:1px solid #2A3242;margin-bottom:22px;overflow:hidden}
+.sqlblock .bar{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#1B2230;border-bottom:1px solid #2A3242;font-size:12.5px;color:var(--gold);letter-spacing:.08em}
+.sqlblock .bar .dot{width:8px;height:8px;background:var(--verm)}
+.sqlblock pre{padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.7}
+.sqlblock .kw{color:#E5C07B}
+.sqlblock .cm{color:#7F8A9C}
+.sqlblock .st{color:#98C379}
+
+/* 功能卡 + 截图 */
+.feat{background:#fff;border:1px solid var(--line);border-top:3px solid var(--verm);padding:22px;display:flex;flex-direction:column;gap:12px;transition:transform .22s,box-shadow .22s}
+.feat:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(34,38,46,.10)}
+.feat:nth-child(3n+2){border-top-color:var(--teal)}
+.feat:nth-child(3n){border-top-color:var(--gold)}
+.feat h3{font-family:var(--kai);font-size:20px}
+.feat h3 .no{color:var(--gold2);margin-right:8px;font-size:15px}
+.feat p{font-size:14px;color:var(--ink2)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shots.one{grid-template-columns:1fr}
+.shot{position:relative;border:1px solid var(--line);cursor:zoom-in;overflow:hidden;background:var(--paper2)}
+.shot img{width:100%;height:118px;object-fit:cover;object-position:top center;transition:transform .3s}
+.shot:hover img{transform:scale(1.05)}
+.shot figcaption{position:absolute;left:0;right:0;bottom:0;background:rgba(20,25,38,.82);color:#E8E2D2;font-size:11px;padding:3px 8px;letter-spacing:.04em}
+
+/* 灯箱 */
+#lightbox{position:fixed;inset:0;background:rgba(16,19,28,.92);z-index:120;display:none;align-items:center;justify-content:center;flex-direction:column;padding:34px}
+#lightbox.open{display:flex}
+#lightbox img{max-width:min(1500px,94vw);max-height:82vh;border:1px solid rgba(201,162,39,.5);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#lightbox .cap{color:#E8E2D2;margin-top:14px;font-size:14px;letter-spacing:.06em}
+#lightbox .close{position:absolute;top:22px;right:30px;color:#E8E2D2;font-size:30px;cursor:pointer;background:none;border:none;line-height:1}
+
+/* 视频 / 现场 */
+.video-frame{background:var(--dark);border:1px solid #2A3242;padding:14px;margin-bottom:26px}
+.video-frame video{width:100%;display:block;background:#000}
+.video-meta{display:flex;flex-wrap:wrap;gap:18px;color:#AEB4C2;font-size:13px;padding:12px 4px 2px}
+.video-meta b{color:var(--gold)}
+.live-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+.live-panel{background:var(--dark);color:#E8E2D2;padding:30px;border:1px solid #2A3242}
+.live-panel h3{font-family:var(--kai);font-size:24px;color:var(--gold);margin-bottom:12px}
+.live-panel p{font-size:14px;color:#C9CDD8;margin-bottom:20px}
+.urlbox{font-family:var(--mono);font-size:13.5px;background:#1B2230;border:1px solid #2A3242;color:#98C379;padding:10px 14px;margin-bottom:20px;word-break:break-all}
+.checklist{list-style:none}
+.checklist li{padding:9px 0 9px 30px;position:relative;border-bottom:1px dashed var(--line);font-size:14.5px;color:var(--ink2)}
+.checklist li::before{content:"✓";position:absolute;left:4px;color:var(--verm);font-weight:700}
+
+/* 揭示动画 */
+.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal.d1{transition-delay:.1s}.js .reveal.d2{transition-delay:.2s}.js .reveal.d3{transition-delay:.3s}
+
+footer{background:var(--dark);color:#AEB4C2;margin-top:90px;padding:44px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;font-size:13.5px}
+footer .kai{font-family:var(--kai);font-size:19px;color:var(--gold)}
+#totop{position:fixed;right:26px;bottom:26px;width:44px;height:44px;background:var(--verm);color:#fff;border:none;font-size:19px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;z-index:95}
+#totop.show{opacity:1;pointer-events:auto}
+
+@media (max-width:960px){
+  .g3,.g2,.live-grid{grid-template-columns:1fr}
+  .counters{grid-template-columns:repeat(2,1fr)}
+  .flow{grid-template-columns:repeat(3,1fr)}
+  .flow div+div::before{display:none}
+  .layer{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .act .ghost{font-size:120px}
+  .er-compare{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<nav>
+  <div class="wrap">
+    <span class="brand"><span class="brand-mark">信</span>综合测评系统 · 汇报</span>
+    <div class="nav-links">
+      <a href="#bg">背景与应用</a><a href="#arch">系统架构</a><a href="#design">数据库设计</a><a href="#impl">数据库实现</a><a href="#feat">核心功能</a><a href="#data">测试数据</a><a href="#live">现场演示</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <canvas id="dust"></canvas>
+  <div class="hero">
+    <div class="kicker">北京大学信息管理系 · 数据库课程设计 · 元组</div>
+    <h1>学生素质<em>综合测评</em>系统</h1>
+    <p class="lede">把一学年的综合测评，从纸质表格和 Excel 汇总，搬进一条全程可追溯的数据流水线：学生申报、三级审核、公示排名、异议复核，每一步都落在数据库的约束与事务里。</p>
+    <div class="chips">
+      <span class="chip">Flask + Jinja2</span><span class="chip">MySQL 8 · 存储过程</span><span class="chip">角色级最小权限</span><span class="chip">提交 / 审核双快照</span><span class="chip">AI 辅助初审</span>
+    </div>
+    <div class="counters">
+      <div class="counter"><strong data-count="28">0</strong><small>数据表</small></div>
+      <div class="counter"><strong data-count="43">0</strong><small>存储过程</small></div>
+      <div class="counter"><strong data-count="37">0</strong><small>触发器</small></div>
+      <div class="counter"><strong data-count="56">0</strong><small>自动化测试</small></div>
+    </div>
+    <div class="hero-btns">
+      <a class="btn btn-gold" href="#demo-video">观看演示视频 ▶</a>
+      <a class="btn btn-ghost" href="https://flask-dev.japaneast.cloudapp.azure.com" target="_blank" rel="noopener">打开线上系统 ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 第一幕 背景与应用 -->
+<section class="act" id="bg">
+  <span class="ghost">壹</span>
+  <div class="act-head reveal"><span class="act-no">第一幕</span><h2>背景和应用</h2><span class="sub">为什么要做这个系统</span></div>
+  <div class="grid g3">
+    <div class="card verm reveal"><span class="idx">痛点 01</span><h3>纸质申报易丢易改</h3><p>证明材料收上来是一摞复印件和截图，谁交过、交了几份、原件在哪，全靠经办人记忆；补交一次就要重新翻一遍。</p></div>
+    <div class="card reveal d1"><span class="idx">痛点 02</span><h3>Excel 汇总口径不一</h3><p>学业、科研、实践各块加分由不同班委手工累加，上限、并列、志愿档折算各算各的，公示后才发现口径对不上。</p></div>
+    <div class="card gold reveal d2"><span class="idx">痛点 03</span><h3>审核进度不透明</h3><p>学生不知道材料卡在谁手里，审核人不知道上一轮为什么被驳回；异议和复核没有留痕，扯皮只能靠聊天记录。</p></div>
+  </div>
+  <div class="card reveal" style="margin-top:22px;border-top-color:var(--teal)">
+    <h3>应用场景</h3>
+    <p>面向院系每学年的学生素质综合测评：学生按学年提交学业基础分之外的科研、实践、志愿等加分材料；班级初审给分、辅导员环外监督、院系终审核定；截止后统一公示总分与年级排名，作为评奖评优依据。公示期内可恢复申报、撤回重报、重新审核并再次公示，全过程留痕可校验。系统同时服务七类角色，覆盖从注册到公示复核的完整闭环。</p>
+    <div class="tagrow"><span class="tag">学年制申报</span><span class="tag">评奖评优依据</span><span class="tag">公示校验码</span><span class="tag">异议与复核闭环</span></div>
+  </div>
+  <div class="flow reveal">
+    <div><strong>申报</strong><small>学生填表 + 附件</small></div>
+    <div><strong>初审</strong><small>班级审核给分</small></div>
+    <div><strong>监督</strong><small>辅导员环外异议</small></div>
+    <div><strong>终审</strong><small>院系核定分数</small></div>
+    <div><strong>公示</strong><small>总分 + 年级排名</small></div>
+    <div><strong>复核</strong><small>恢复申报重报</small></div>
+  </div>
+  <div class="table-scroll reveal" style="margin-top:26px">
+    <table>
+      <thead><tr><th>角色</th><th>职责</th><th>数据库账号角色</th></tr></thead>
+      <tbody>
+        <tr><td>学生</td><td>注册、填报、上传证明、提交、查看进度与结果、撤回重报</td><td>sa_student</td></tr>
+        <tr><td>班级初审</td><td>本班条目审核给分、录入 A/B1 基础分、AI 草稿参考</td><td>sa_reviewer</td></tr>
+        <tr><td>辅导员</td><td>人在环外：浏览范围内申报、提监督异议，不参与审批</td><td>sa_reviewer</td></tr>
+        <tr><td>院系终审</td><td>核定分数、通过或驳回，决定条目最终状态</td><td>sa_reviewer</td></tr>
+        <tr><td>公示管理员</td><td>结束申报、生成公示、恢复申报窗口</td><td>sa_publisher</td></tr>
+        <tr><td>统计分析</td><td>年级 / 班级 / 项目维度统计视图</td><td>sa_analyst</td></tr>
+        <tr><td>系统管理员</td><td>建账号授角色、豁免登记、条目恢复、分数修正</td><td>sa_admin</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 第二幕 系统架构 -->
+<section class="act" id="arch">
+  <span class="ghost">贰</span>
+  <div class="act-head reveal"><span class="act-no">第二幕</span><h2>系统架构</h2><span class="sub">业务逻辑沉到数据库里</span></div>
+  <div class="layers">
+    <div class="layer reveal"><h3>浏览器层<small>JINJA2 模板</small></h3><p>服务端渲染的七类工作台：登录 / 注册、学生填报、审核队列与详情、监督工作台、基础分录入、公示操作、结果与统计。表单全部 POST + CSRF token，无前端框架依赖。</p></div>
+    <div class="layer-arrow reveal">▼</div>
+    <div class="layer reveal"><h3>应用层<small>FLASK · app.py</small></h3><p>会话身份绑定 DB 账号：每类角色使用独立 MySQL 用户登录数据库，权限由 GRANT 决定而非代码判断。路由只做参数校验与调用存储过程，写操作不在 Python 里拼 SQL。</p></div>
+    <div class="layer-arrow reveal">▼</div>
+    <div class="layer reveal"><h3>数据层<small>MYSQL 8 · 过程 / 触发器 / 视图</small></h3><p>43 个存储过程承载申报、审核、公示全部事务；37 个触发器守住跨表不变量与审计留痕；13 个视图对外提供统计与公示口径。约束（PK / FK / UNIQUE / CHECK / 生成列）是最后一道防线。</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="card verm reveal"><h3>最小权限</h3><p>学生账号只能 EXECUTE 自己的过程；审核账号按班级范围读队列；审计表只插不改。越权尝试写入 access_denied_log，失败也留痕。</p></div>
+    <div class="card reveal d1"><h3>双快照追溯</h3><p>提交时写 submission_snapshot_item，审核时写 review_snapshot_item / evidence：历史内容不随当前申报行变化，复核时能看到"当时交的是什么"。</p></div>
+    <div class="card gold reveal d2"><h3>AI 只建议不决定</h3><p>初审可调用 DeepSeek 生成建议分与理由草稿（web_ai_draft），草稿落库供参考；最终给分与通过决定仍由审核人做出并留痕。</p></div>
+  </div>
+</section>
+
+<!-- 第三幕 数据库设计 -->
+<section class="act" id="design">
+  <span class="ghost">叁</span>
+  <div class="act-head reveal"><span class="act-no">第三幕</span><h2>数据库设计</h2><span class="sub">ER 图与设计决策</span></div>
+
+  <div class="motto reveal">
+    <p>需求一句话：<b>每学年，每名学生</b>围绕基本素质、学业、学术科研、实践能力四个维度生成一份测评结果，由班级初审与院系终审<b>两级把关</b>，<b>公示后生效</b>。</p>
+    <div class="five"><span>学生</span><span>学年</span><span>申报</span><span>审核</span><span>规则</span></div>
+  </div>
+
+  <div class="grid g3" style="margin-bottom:26px">
+    <div class="card verm reveal"><span class="idx">缺陷 01</span><h3>提交画成 M:N，管不住业务事实</h3><p>"每生每学年恰好一份申报"画成多对多就守不住；而且 M:N 需要学年参与才能唯一确定一份表，ER 图里却表达不出"结合学年"这个条件。</p></div>
+    <div class="card reveal d1"><span class="idx">缺陷 02</span><h3>"各项分数"复合属性不原子</h3><p>测评总结果里一个属性塞 A、B1、B2、C 四个分数，第一范式都过不去，单项分数的约束与查询无从谈起。</p></div>
+    <div class="card gold reveal d2"><span class="idx">缺陷 03</span><h3>审核 M:N，历史无处安放</h3><p>初审、驳回、重提、再审、终审——多轮审核的时间、结果、意见放哪？联系上没有属性，落不了地。结论：概念模型画完，必须用"能不能落成关系模式"去检验。</p></div>
+  </div>
+
+  <div class="er-compare">
+    <figure class="er-ver reveal" data-cap="初版 ER：10 实体 9 联系——按'谁提交了什么'画，经不起落库检验"><div class="imgwrap"><img src="assets/er/v1.png" alt="初版 ER 图" loading="lazy"></div><h3><span class="ver">V1 · 初版</span>10 实体 9 联系</h3><p>按"谁提交了什么"画：班级、学生、学年、填报表、填报内容、证明材料、审核人员、总结果、规则、项目。画得快，但经不起落库检验——三个缺陷都出在这一版。</p></figure>
+    <figure class="er-ver reveal d1" data-cap="概念层终版 ER：17 实体 23 联系——公示与审核范围纳入概念层"><div class="imgwrap"><img src="assets/er/v2.png" alt="概念层终版 ER 图" loading="lazy"></div><h3><span class="ver">V2 · 概念层终版</span>17 实体 23 联系</h3><p>按业务规则与流程完整性画：学生学年测评用主键守"一学年一档案"；审核拆成两个 1:N 留历史；公示批次、审核范围、AI 草稿、监督豁免、规则版本链全部入图。</p></figure>
+    <figure class="er-ver reveal d2" data-cap="现状版 ER：28 表 32 外键——依据数据库现状绘制，工程表如实呈现"><div class="imgwrap"><img src="assets/er/v3.png" alt="现状版 ER 图" loading="lazy"></div><h3><span class="ver">V3 · 现状版</span>28 表全貌对照</h3><p>依据数据库现状绘制的对照图：快照表、审计表、日志一张不少，概念层没画的工程表如实呈现——用来验证设计没有跑偏，落地即设计。</p></figure>
+  </div>
+  <p class="er-note reveal">三张图放一起讲：初版是起点，终版是概念设计，现状版是落地终态——演进路径本身就是我们的设计思考过程。点击任一图可放大。</p>
+
+  <div class="grid g3" style="margin-bottom:26px">
+    <div class="card verm reveal"><h3>公示批次 · 学年 1:0..1</h3><p>每学年至多公示一次：未公示没有批次，已公示不能退回。SHA-256 校验码是批次的属性，公示时对全学年结果算出——公示内容有没有被改，一条 SQL 即可验出。</p></div>
+    <div class="card reveal d1"><h3>审核人员 · 班级 N:1</h3><p>初审必须绑定班级——这条注释在 SQL 里落成了 CHECK 约束；辅导员与院系终审可以限定班级，也可以留空表示院系范围。</p></div>
+    <div class="card gold reveal d2"><h3>AI 初审草稿 · 1:N 只参考</h3><p>草稿被采纳或覆盖时才挂到审核记录上，最终分数一律以审核记录为准——AI 只建议，不决定。</p></div>
+    <div class="card reveal"><h3>监督异议与豁免登记</h3><p>辅导员环外监督是"对条目标记异议、只标记不审批"；豁免登记按（学号，学年）记录"本学年不参评"，未建档的学生也能先登记，公示时靠它保证名单完整。</p></div>
+    <div class="card reveal d1"><h3>规则版本链 · 自引用 1:N</h3><p>子版本沿父版本链接、CHECK 禁止自环：24 级以前绩点×20、25 级以后加权×0.8，两套口径的历史演进进了模型。</p></div>
+    <div class="card gold reveal d2"><h3>工程表刻意不画进 ER</h3><p>审计 5 表、快照 3 表、提交日志、志愿档位属于物理层工程手段，混入概念层会让"学生—申报—审核—公示"主线失焦——它们的职责见下一幕。</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="card verm reveal"><h3>唯一约束兜住业务规则</h3><p>一人一学年一张填报表：application_form UNIQUE(student_id, year_id)；同一篇论文只允许一名通讯作者：生成列 corresponding_slot + UNIQUE，撤销后名额自动释放；登录名 UNIQUE 且 ascii_bin 区分大小写。</p></div>
+    <div class="card reveal d1"><h3>生成列消除传递依赖</h3><p>component / category 由 rule_key 派生、corresponding_slot 由状态派生、sha256 由文件体派生：全部 VIRTUAL 生成列，不落盘、可索引，满足 3NF 且上层 SQL 无需改动。</p></div>
+    <div class="card gold reveal"><h3>快照故意不设外键</h3><p>submission_snapshot_item 仅 submission_id 是真外键；item_id / project_id 是快照字段。条目或项目日后被删改，历史提交内容仍可追溯——参照完整性让位于历史真实性。</p></div>
+    <div class="card reveal d1"><h3>审计写入绝不被回滚绑架</h3><p>privacy_access_log / access_denied_log 不设外键：被审计对象物理删除后日志仍可写入；越权日志由 EXIT HANDLER 在 ROLLBACK 之后补记，失败也留痕。</p></div>
+  </div>
+</section>
+
+<!-- 第四幕 数据库实现 -->
+<section class="act" id="impl">
+  <span class="ghost">肆</span>
+  <div class="act-head reveal"><span class="act-no">第四幕</span><h2>数据库实现</h2><span class="sub">表结构 · 约束体系 · 关键 SQL</span></div>
+
+  <div class="counters counters--wide reveal" style="margin-bottom:30px">
+    <div class="counter"><strong data-count="28">0</strong><small>数据表 · 23 业务 + 5 审计</small></div>
+    <div class="counter"><strong data-count="13">0</strong><small>视图</small></div>
+    <div class="counter"><strong data-count="43">0</strong><small>存储过程</small></div>
+    <div class="counter"><strong data-count="37">0</strong><small>触发器</small></div>
+    <div class="counter"><strong data-count="24">0</strong><small>CHECK 约束</small></div>
+    <div class="counter"><strong data-count="2">0</strong><small>自动事件</small></div>
+    <div class="counter"><strong data-count="5">0</strong><small>数据库角色</small></div>
+    <div class="counter"><strong data-count="56">0</strong><small>自动化测试 · 全绿</small></div>
+  </div>
+
+  <div class="card reveal" style="margin-bottom:26px">
+    <h3>17 个实体怎么落地：一拆多与语义调整</h3>
+    <p>多数实体一张表，少数一拆多：测评总结果拆成 assessment_result（总分等级）、component_score（A/B1/B2/C 分项）、assessment_ranking（年级排名）三张表。"项目得分"实体在实现中调整了语义——最终成绩只按 A/B1/B2/C 四个组件汇总，落成 component_score 按组件一行；项目级核定分本来就在 review_record 里，不必再建一张表。ER 之外的工程表（快照、提交日志、志愿档位、5 张审计表）概念层不画、实现里必要，为"历史可追溯、公示可核验、审计不失败"服务。</p>
+  </div>
+  <div class="grid g2" style="margin-bottom:26px">
+    <div class="card reveal"><h3>student · 学生</h3>
+      <div class="table-scroll"><table><thead><tr><th>列</th><th>类型 / 约束</th></tr></thead><tbody>
+        <tr><td>student_id</td><td>VARCHAR(24) PK</td></tr>
+        <tr><td>login_name</td><td>VARCHAR(32) ascii_bin UNIQUE + CHECK 正则</td></tr>
+        <tr><td>class_id / grade_year</td><td>FK → class_group；入学年级</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="card reveal d1"><h3>application_form · 填报表</h3>
+      <div class="table-scroll"><table><thead><tr><th>列</th><th>类型 / 约束</th></tr></thead><tbody>
+        <tr><td>form_id</td><td>BIGINT UNSIGNED PK AUTO_INCREMENT</td></tr>
+        <tr><td>(student_id, year_id)</td><td>UNIQUE + 复合 FK → student_year_assessment</td></tr>
+        <tr><td>status / round_no</td><td>ENUM(draft,submitted,completed,void)；重报轮次</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="card verm reveal"><h3>application_item · 填报条目</h3>
+      <div class="table-scroll"><table><thead><tr><th>列</th><th>类型 / 约束</th></tr></thead><tbody>
+        <tr><td>item_id / form_id / project_id</td><td>PK；FK → form；FK → project</td></tr>
+        <tr><td>corresponding_slot</td><td>VIRTUAL 生成列 + UNIQUE uq_one_corresponding</td></tr>
+        <tr><td>claimed / initial / final_score</td><td>DECIMAL(10,2) + CHECK 非负</td></tr>
+        <tr><td>volunteer_hours</td><td>仅志愿项目非空（触发器强制）</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="card gold reveal d1"><h3>review_record · 审核记录</h3>
+      <div class="table-scroll"><table><thead><tr><th>列</th><th>类型 / 约束</th></tr></thead><tbody>
+        <tr><td>(item, round, stage, revision)</td><td>UNIQUE：恢复后重审 revision 递增</td></tr>
+        <tr><td>decision / approved_score</td><td>ENUM(pass,return)；CHECK 通过才给分</td></tr>
+        <tr><td>item_id / reviewer_id</td><td>FK → application_item / reviewer</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:26px">
+    <div class="card verm reveal"><h3>3NF：删掉"看似有用"的列</h3><p>application_form、application_item、assessment_result 都删掉 rule_id——表单属于哪学年、学年采用哪套规则是可以推导的，重复存就是传递依赖；assessment_ranking 不再冗余存入学年 grade_year；等级 grade 与加权分 weighted_score 不落盘，由视图和过程按规则实时计算——总分变了等级自动变，不存在"改了一处忘了另一处"。</p></div>
+    <div class="card reveal d1"><h3>VIRTUAL 生成列不算冗余</h3><p>evidence.sha256、project.component/category、item.corresponding_slot 由公式派生、不占存储、可建索引——派生值不落盘，不算 3NF 违例，还白赚一个好处：材料与项目元数据永远和源头一致。</p></div>
+  </div>
+
+  <div class="layers reveal">
+    <div class="layer"><h3>① 声明式约束<small>PK / FK / UNIQUE / ENUM / CHECK</small></h3><p>24 个 CHECK 管住硬规则：学年日期区间互不重叠、初审审核人必须绑定班级、项目规则键白名单、分数非负、规则版本链禁止自环。</p></div>
+    <div class="layer-arrow">▼</div>
+    <div class="layer"><h3>② 生成列 + 唯一索引<small>声明式表达不了的规则</small></h3><p>"同一篇论文全库至多一名通讯作者"用虚拟列 corresponding_slot 加唯一索引实现；NULL 不占唯一名额，撤销申报自动释放——不用应用层去数。</p></div>
+    <div class="layer-arrow">▼</div>
+    <div class="layer"><h3>③ 37 个触发器<small>跨语句、跨入口的不变量</small></h3><p>分工三类：跨表一致性（学生与审核人登录名互斥、条目项目必须属于该生本年度规则）、主数据审计（主数据表增改删全留痕）、状态机日志（学年 / 表单 / 条目状态一变就记一行）。</p></div>
+    <div class="layer-arrow">▼</div>
+    <div class="layer"><h3>④ 43 个存储过程<small>事务内校验 · SIGNAL 拒绝</small></h3><p>每个业务动作在事务里校验，不合法就 SIGNAL 拒绝并整体回滚。终审核定分必须"不低于 0、不超过申报分、不超过单项上限、同表单同项目累计不超总上限"——任何一环越界，语句直接报错，不写半条脏数据。</p></div>
+  </div>
+
+  <div class="sqlblock reveal"><div class="bar"><span class="dot"></span>关键 SQL ① · 初审审核人必须绑定班级（CHECK）</div><pre><span class="cm">-- reviewer：初审角色必须挂班级；辅导员 / 终审可限定班级或留空表示院系范围</span>
+CHECK (login_name REGEXP '^[A-Za-z0-9_]+$'
+       AND (review_role &lt;&gt; 'initial' OR class_id IS NOT NULL))</pre></div>
+
+  <div class="sqlblock reveal"><div class="bar"><span class="dot"></span>关键 SQL ② · 通讯作者唯一占位（生成列 + 唯一索引）</div><pre><span class="cm">-- 同一篇论文最多一名通讯作者；撤销后生成列变 NULL，名额自动释放</span>
+corresponding_slot VARCHAR(255) GENERATED ALWAYS AS
+    (IF(is_corresponding AND status &lt;&gt; 'withdrawn', paper_title, NULL)) VIRTUAL,
+UNIQUE KEY uq_one_corresponding (corresponding_slot)</pre></div>
+
+  <div class="sqlblock reveal"><div class="bar"><span class="dot"></span>关键 SQL ③ · 公示校验码：对全学年结果算 SHA-256</div><pre><span class="cm">-- calc_publication_digest：摘要覆盖学年、批次时刻、每生的总分 / 名次 / 年级 / 班级 /</span>
+<span class="cm">-- 评定输入及四项分；publish_year 同事务落盘。任何人随后可 verify_publication 重算比对：</span>
+<span class="cm">-- 公示结果有没有被改过，一条 SQL 就知道。</span>
+SET SESSION group_concat_max_len = 1048576;
+SET p_digest = SHA2(CONCAT(
+    p_year, '|', p_batch, '|',
+    COALESCE((SELECT GROUP_CONCAT(
+        CONCAT(r.student_id, ':', r.total_score, ':', rk.rank_no, ':',
+               s.grade_year, ':', a.class_id, ':',
+               a.a_failed, ':', a.academic_failed, ':', ar.excellent_ratio, ':',
+               COALESCE((SELECT GROUP_CONCAT(
+                    CONCAT(cs.component, ':', cs.score)
+                    ORDER BY FIELD(cs.component, 'A','B1','B2','C') SEPARATOR ',')
+                 FROM component_score cs WHERE cs.result_id = r.result_id), ''))
+        ORDER BY r.student_id SEPARATOR ';')
+    FROM assessment_result r
+    JOIN assessment_ranking rk ON rk.year_id = r.year_id AND rk.student_id = r.student_id
+    JOIN student s ON s.student_id = r.student_id
+    JOIN student_year_assessment a ON a.student_id = r.student_id AND a.year_id = r.year_id
+    JOIN assessment_rule ar ON ar.rule_id = a.rule_id
+    WHERE r.year_id = p_year), '')
+), 256);</pre></div>
+
+  <div class="sqlblock reveal"><div class="bar"><span class="dot"></span>关键 SQL ④ · 审核给分的表级 CHECK</div><pre><span class="cm">-- review_record：通过必须给分且非负；驳回 / 监督阶段不允许带分</span>
+UNIQUE (item_id, round_no, stage, revision),
+CHECK (round_no &gt; 0 AND
+  ((stage IN ('initial','final') AND decision = 'pass'
+    AND approved_score IS NOT NULL AND approved_score &gt;= 0)
+   OR ((stage NOT IN ('initial','final') OR decision &lt;&gt; 'pass')
+    AND approved_score IS NULL)))</pre></div>
+
+  <div class="sqlblock reveal"><div class="bar"><span class="dot"></span>关键 SQL ⑤ · 快照外键口径（故意不设 FK 的字段）</div><pre><span class="cm">-- submission_snapshot_item：仅 submission_id 是真外键；</span>
+<span class="cm">-- item_id / project_id 为快照字段，故意不设外键，历史独立于当前申报行</span>
+CREATE TABLE submission_snapshot_item (
+    submission_id BIGINT UNSIGNED NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL COMMENT '快照字段，故意不设 FK',
+    project_id INT UNSIGNED NOT NULL COMMENT '快照字段，故意不设 FK',
+    ...
+    PRIMARY KEY (submission_id, item_id),
+    FOREIGN KEY (submission_id) REFERENCES submission_log(submission_id)
+);</pre></div>
+
+  <div class="grid g3" style="margin-bottom:26px">
+    <div class="card verm reveal"><h3>五个角色 · 五个裁剪过的世界</h3><p>sa_student 只看本人材料与结果；sa_reviewer 只审班级 / 院系范围；sa_analyst 看匿名口径统计视图；sa_publisher 只管公示；sa_admin 维护主数据。权限由 GRANT 决定，不靠应用代码判断。</p></div>
+    <div class="card reveal d1"><h3>连"试图越权"都留痕</h3><p>审核过程在被拒前把上下文写进会话变量，EXIT HANDLER 在事务回滚后补记 access_denied_log——对外报错消息不变，安全日志里有完整记录，失败也留痕。</p></div>
+    <div class="card gold reveal d2"><h3>审计表刻意无外键</h3><p>5 张审计表全部不建外键：审计写入绝不允许因为业务数据被删而失败；状态机日志与主数据审计分工——前者管实体生命周期，后者管管理操作。</p></div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card verm reveal"><h3>状态机自动化</h3><p>学年状态 draft → open → review → published 由 2 个数据库事件自动推进：到开放时刻自动开闸、过截止自动转审核。应用层与人工只管两个端点：建学年、公示。</p></div>
+    <div class="card reveal d1"><h3>负例测试：专门攻击自己的库</h3><p>28 个约束负例测试故意超封顶、故意跨班审核、故意改公示后数据——全部被正确拒绝。约束不是"写了就行"，是"攻击了也不破"。</p></div>
+    <div class="card gold reveal d2"><h3>端到端验证</h3><p>1 个全流程集成测试从基础分录入走到公示：S001 总分 98.90、优秀、年级第 1，结果持久化重启不丢。加上 27 个评分规则单元测试，56 个测试全绿。</p></div>
+  </div>
+</section>
+
+<!-- 第五幕 核心功能 -->
+<section class="act" id="feat">
+  <span class="ghost">伍</span>
+  <div class="act-head reveal"><span class="act-no">第五幕</span><h2>核心功能</h2><span class="sub">点击截图可放大</span></div>
+  <div class="grid g3">
+    <div class="feat reveal"><h3><span class="no">01</span>注册与登录</h3><p>学号注册绑定身份，登录名唯一且正则校验；重复注册被数据库拒绝。登录页提供七类角色一键体验入口。</p>
+      <div class="shots"><figure class="shot" data-cap="注册表单：学号 + 班级 + 登录名"><img src="assets/shots/02_register_form.png" alt="注册表单" loading="lazy"><figcaption>注册表单</figcaption></figure><figure class="shot" data-cap="重复注册被唯一约束拒绝"><img src="assets/shots/03b_register_duplicate.png" alt="重复注册被拒" loading="lazy"><figcaption>重复注册被拒</figcaption></figure></div></div>
+    <div class="feat reveal d1"><h3><span class="no">02</span>管理员控制台</h3><p>创建账号并授予 DB 角色、登记不参评豁免、恢复被驳回条目、修正终审分，全部走管理员存储过程。</p>
+      <div class="shots"><figure class="shot" data-cap="管理员控制台：账号与角色管理"><img src="assets/shots/04_admin_console.png" alt="管理员控制台" loading="lazy"><figcaption>账号与角色</figcaption></figure><figure class="shot" data-cap="新建初审账号成功"><img src="assets/shots/05_admin_created.png" alt="账号创建成功" loading="lazy"><figcaption>建号授角色</figcaption></figure></div></div>
+    <div class="feat reveal d2"><h3><span class="no">03</span>学生申报</h3><p>按学年建表、逐条填报：论文题目 / 通讯作者结构化字段、志愿时长、附件上传（≤5MB、sha256 查重），提交即写快照。</p>
+      <div class="shots"><figure class="shot" data-cap="论文条目编辑：结构化字段 + 附件"><img src="assets/shots/08_paper_editor.png" alt="论文条目编辑" loading="lazy"><figcaption>论文条目</figcaption></figure><figure class="shot" data-cap="提交成功：状态流转 + 快照留痕"><img src="assets/shots/12_submitted.png" alt="提交成功" loading="lazy"><figcaption>提交留痕</figcaption></figure></div></div>
+    <div class="feat reveal"><h3><span class="no">04</span>AI 辅助初审</h3><p>初审一键生成 DeepSeek 建议分与理由草稿，面板展示依据；审核人可改分，决定权始终在人。</p>
+      <div class="shots"><figure class="shot" data-cap="审核详情：条目快照与附件"><img src="assets/shots/14_review_paper.png" alt="审核详情" loading="lazy"><figcaption>审核详情</figcaption></figure><figure class="shot" data-cap="AI 草稿面板：建议分与理由"><img src="assets/shots/15_ai_draft.png" alt="AI 草稿" loading="lazy"><figcaption>AI 建议分</figcaption></figure></div></div>
+    <div class="feat reveal d1"><h3><span class="no">05</span>三级审核流转</h3><p>队列按"待我审核 / 已驳回 / 终审通过"分桶；初审给分流转终审，终审核定；每轮每阶段决定唯一且可追溯。</p>
+      <div class="shots"><figure class="shot" data-cap="初审队列：按状态分桶"><img src="assets/shots/13_queue.png" alt="审核队列" loading="lazy"><figcaption>审核队列</figcaption></figure><figure class="shot" data-cap="终审通过：核定分落库"><img src="assets/shots/19_final_pass.png" alt="终审通过" loading="lazy"><figcaption>终审核定</figcaption></figure></div></div>
+    <div class="feat reveal d2"><h3><span class="no">06</span>辅导员环外监督</h3><p>人在环外：浏览范围内全部申报与给分，可提监督异议标记条目，不阻断审批；异议对初审 / 终审可见。</p>
+      <div class="shots"><figure class="shot" data-cap="辅导员提交监督异议"><img src="assets/shots/17_counselor_note.png" alt="监督异议" loading="lazy"><figcaption>提交异议</figcaption></figure><figure class="shot" data-cap="初审视角可见异议标记"><img src="assets/shots/18_note_visible.png" alt="异议可见" loading="lazy"><figcaption>异议可见</figcaption></figure></div></div>
+    <div class="feat reveal"><h3><span class="no">07</span>志愿时长核验</h3><p>志愿条目通过允许不给分（v24）：时长留待公示时按同年级排名折算档分；界面提示与给分约束一致。</p>
+      <div class="shots"><figure class="shot" data-cap="志愿条目审核：时长与截图核对"><img src="assets/shots/20_review_volunteer.png" alt="志愿审核" loading="lazy"><figcaption>时长核验</figcaption></figure><figure class="shot" data-cap="不给分通过：档分公示时折算"><img src="assets/shots/22_volunteer_pass.png" alt="志愿通过" loading="lazy"><figcaption>不给分通过</figcaption></figure></div></div>
+    <div class="feat reveal d1"><h3><span class="no">08</span>基础分录入</h3><p>初审按班级范围录入 A（学业基础）与 B1 输入（绩点），过程校验上限；多初审账号各管各班，互不越权。</p>
+      <div class="shots"><figure class="shot" data-cap="基础分录入表单：按班级范围"><img src="assets/shots/23_base_form.png" alt="基础分录入" loading="lazy"><figcaption>录入 A/B1</figcaption></figure><figure class="shot" data-cap="保存成功：上限校验通过"><img src="assets/shots/24_base_saved.png" alt="基础分保存" loading="lazy"><figcaption>校验落库</figcaption></figure></div></div>
+    <div class="feat reveal d2"><h3><span class="no">09</span>结束申报与公示</h3><p>两步确认：结束申报 → 生成公示。过程校验"无未终审表单、无缺基础分、名单完整"，落盘总分、排名与校验码。</p>
+      <div class="shots"><figure class="shot" data-cap="公示操作台：学年状态与两步确认"><img src="assets/shots/25_publication.png" alt="公示操作" loading="lazy"><figcaption>两步确认</figcaption></figure><figure class="shot" data-cap="公示完成：结果与校验码落盘"><img src="assets/shots/26_published.png" alt="公示完成" loading="lazy"><figcaption>校验码落盘</figcaption></figure></div></div>
+    <div class="feat reveal"><h3><span class="no">10</span>结果与统计</h3><p>学生看个人分项与年级排名；分析角色看班级分布、项目提交统计等 13 个视图口径。</p>
+      <div class="shots"><figure class="shot" data-cap="学生结果页：分项 + 总分 + 排名"><img src="assets/shots/27_results.png" alt="个人结果" loading="lazy"><figcaption>个人结果</figcaption></figure><figure class="shot" data-cap="统计视图：年级 / 班级 / 项目分布"><img src="assets/shots/28_analytics.png" alt="统计视图" loading="lazy"><figcaption>统计视图</figcaption></figure></div></div>
+    <div class="feat reveal d1"><h3><span class="no">11</span>撤回重报闭环</h3><p>公示后恢复申报（截止顺延）→ 学生撤回原表为草稿 → 修改重报 → 重审 → 重新公示；旧公示校验码作废，轮次递增。</p>
+      <div class="shots"><figure class="shot" data-cap="恢复申报：截止顺延 30 天"><img src="assets/shots/29_reopen.png" alt="恢复申报" loading="lazy"><figcaption>恢复窗口</figcaption></figure><figure class="shot" data-cap="重新公示：新一轮结果落盘"><img src="assets/shots/31_republished.png" alt="重新公示" loading="lazy"><figcaption>重新公示</figcaption></figure></div></div>
+    <div class="feat reveal d2"><h3><span class="no">12</span>全程留痕与校验</h3><p>提交 / 审核双快照、状态日志、隐私访问与越权日志、公示校验码 verify_publication：任何一步都能回放与验真。</p>
+      <div class="shots one"><figure class="shot" data-cap="重报后的最终结果：与预期一致"><img src="assets/shots/32_results_final.png" alt="最终结果" loading="lazy"><figcaption>复核后结果</figcaption></figure></div></div>
+  </div>
+</section>
+
+<!-- 第六幕 测试数据 -->
+<section class="act" id="data">
+  <span class="ghost">陆</span>
+  <div class="act-head reveal"><span class="act-no">第六幕</span><h2>测试数据</h2><span class="sub">11 名学生 · 2 个学年 · 56 个测试</span></div>
+  <div class="grid g2" style="margin-bottom:26px">
+    <div class="table-scroll reveal"><table>
+      <thead><tr><th>学号</th><th>姓名</th><th>班级 / 年级</th><th>演示用途</th></tr></thead>
+      <tbody>
+        <tr><td>S001</td><td>沈知微</td><td>IM01 / 2024</td><td>全功能主角：论文 + 著作 + 课题 + 志愿 40h</td></tr>
+        <tr><td>S002</td><td>顾云舟</td><td>IM01 / 2024</td><td>仅基础分，对照排名</td></tr>
+        <tr><td>S003</td><td>苏砚秋</td><td>IM02 / 2024</td><td>志愿 30h（另一初审班级）</td></tr>
+        <tr><td>S004</td><td>陆望舒</td><td>IM02 / 2024</td><td>志愿 20h</td></tr>
+        <tr><td>S005</td><td>江晚吟</td><td>IM01 / 2024</td><td>志愿 10h</td></tr>
+        <tr><td>S006–S010</td><td>温翘楚 等 5 人</td><td>2025 级</td><td>管理员登记不参评豁免，验证公示名单完整性校验</td></tr>
+        <tr><td>S011</td><td>何照旭</td><td>IM01 / 2024</td><td>现场注册新账号，验证注册约束</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-scroll reveal d1"><table>
+      <thead><tr><th>学生</th><th>A 基础</th><th>绩点</th><th>B1 = 绩点×20</th><th>B2 科研</th><th>C 志愿档</th></tr></thead>
+      <tbody>
+        <tr><td>S001</td><td class="num">18</td><td class="num">3.9</td><td class="num">78.0</td><td class="num">10.4</td><td class="num">0.5</td></tr>
+        <tr><td>S002</td><td class="num">17</td><td class="num">3.2</td><td class="num">64.0</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><td>S003</td><td class="num">16</td><td class="num">3.0</td><td class="num">60.0</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><td>S004</td><td class="num">16</td><td class="num">3.1</td><td class="num">62.0</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><td>S005</td><td class="num">17</td><td class="num">3.3</td><td class="num">66.0</td><td class="num">0</td><td class="num">0</td></tr>
+        <tr><td>S011</td><td class="num">17</td><td class="num">3.5</td><td class="num">70.0</td><td class="num">0</td><td class="num">0</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="table-scroll reveal" style="margin-bottom:26px"><table>
+    <thead><tr><th>学号</th><th>2026-2027 总分</th><th>年级排名</th><th>志愿时长 / 名次</th><th>档分</th><th>核对要点</th></tr></thead>
+    <tbody>
+      <tr><td>S001</td><td class="num">106.90</td><td class="num">1 / 6</td><td>40.0h · 1/4</td><td class="num">0.5</td><td>18+78+10.4+0.5；科研 2.4+5+3 均不超单项上限</td></tr>
+      <tr><td>S011</td><td class="num">87.00</td><td class="num">2 / 6</td><td>—</td><td class="num">0</td><td>新注册学生参与排名</td></tr>
+      <tr><td>S005</td><td class="num">83.00</td><td class="num">3 / 6</td><td>10.0h · 4/4</td><td class="num">0</td><td>4/4=100% &gt; 30% → 0 档</td></tr>
+      <tr><td>S002</td><td class="num">81.00</td><td class="num">4 / 6</td><td>—</td><td class="num">0</td><td>无加分条目对照</td></tr>
+      <tr><td>S004</td><td class="num">78.00</td><td class="num">5 / 6</td><td>20.0h · 3/4</td><td class="num">0</td><td>3/4=75% &gt; 30% → 0 档</td></tr>
+      <tr><td>S003</td><td class="num">76.00</td><td class="num">6 / 6</td><td>30.0h · 2/4</td><td class="num">0</td><td>2/4=50% &gt; 30% → 0 档；跨班级志愿汇总</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="card verm reveal"><h3>56 个自动化测试</h3><p>pytest 三组全绿：约束 28 个（唯一 / CHECK / 触发器 / 权限）、计分 27 个（上限 / 折算 / 排名并列）、流程 1 个（申报到公示端到端）。</p>
+      <div class="tagrow"><span class="tag">test_constraints ×28</span><span class="tag">test_scoring ×27</span><span class="tag">test_workflow ×1</span></div></div>
+    <div class="card reveal d1"><h3>边界用例</h3><p>重复注册被拒；同题第二名通讯作者被拒；志愿带分通过被拒、不给分通过放行；未终审 / 缺基础分 / 名单不全时公示被拒；豁免学生不进入排名。</p></div>
+    <div class="card gold reveal d2"><h3>复核一致性</h3><p>撤回重报后重新公示，S001 总分与排名与首轮一致（106.90 / 第 1）；旧校验码作废、新校验码可验，快照保留两轮历史。</p></div>
+  </div>
+</section>
+
+<!-- 第七幕 现场演示 -->
+<section class="act" id="live">
+  <span class="ghost">柒</span>
+  <div class="act-head reveal"><span class="act-no">第七幕</span><h2>网站现场演示</h2><span class="sub">汇报时保持在线运行</span></div>
+  <div class="video-frame reveal" id="demo-video">
+    <video controls preload="metadata" poster="assets/poster.png" src="assets/demo.mp4"></video>
+    <div class="video-meta"><span><b>片长</b> 2 分 49 秒</span><span><b>内容</b> 注册 → 申报 → 三级审核 → 公示 → 复核重报 全流程</span><span><b>音轨</b> 中文配音 + 字幕 + 配乐</span><span><b>环境</b> 本地演示环境实录</span></div>
+  </div>
+  <div class="live-grid">
+    <div class="live-panel reveal">
+      <h3>线上系统 · 正在运行</h3>
+      <p>汇报现场直接打开下列地址演示：登录页提供七类角色一键体验入口，无需记密码。生产数据与演示数据隔离，现场操作不影响历史学年。</p>
+      <div class="urlbox">https://flask-dev.japaneast.cloudapp.azure.com</div>
+      <a class="btn btn-gold" href="https://flask-dev.japaneast.cloudapp.azure.com" target="_blank" rel="noopener">打开线上系统 ↗</a>
+      <a class="btn btn-ghost" style="margin-left:10px" href="https://github.com/Wang-taowen/IMzongcexitong" target="_blank" rel="noopener">源码仓库 ↗</a>
+    </div>
+    <div class="reveal d1">
+      <ul class="checklist">
+        <li>汇报前 10 分钟打开线上地址，确认登录页与队列页可访问</li>
+        <li>现场演示路线：学生提交 → 初审 AI 草稿 → 辅导员异议 → 终审 → 公示 → 学生看排名</li>
+        <li>网络异常时播放本页内置演示视频兜底（2 分 49 秒全流程）</li>
+        <li>本地兜底环境：仓库内 python demo.py 一键起独立 MySQL + Web，不碰生产数据</li>
+        <li>演示账号一键登录见登录页"体验演示账号"区，密码不出现在本页与讲稿中</li>
+      </ul>
+      <div class="table-scroll" style="margin-top:18px"><table>
+        <thead><tr><th>演示角色</th><th>登录后入口</th><th>看点</th></tr></thead>
+        <tbody>
+          <tr><td>学生</td><td>/student</td><td>填报、附件、提交快照、结果排名</td></tr>
+          <tr><td>班级初审</td><td>/review</td><td>队列分桶、AI 草稿、给分、基础分</td></tr>
+          <tr><td>辅导员</td><td>/review（监督台）</td><td>环外浏览 + 异议标记</td></tr>
+          <tr><td>院系终审</td><td>/review</td><td>核定分、驳回重报</td></tr>
+          <tr><td>公示管理员</td><td>/publication</td><td>结束 / 公示 / 恢复三步操作</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="kai">元组 · 学生素质综合测评系统</span>
+    <span>王韬雯 · 芦禹琪 · 熊吉彬　|　北京大学信息管理系　|　2026 年 12 月</span>
+    <span>特别感谢：位通老师 · 税远志老师 · 方舜一同学</span>
+    <span>Flask · MySQL 8 · 28 表 / 43 过程 / 37 触发器 / 13 视图</span>
+  </div>
+</footer>
+
+<div id="lightbox" role="dialog" aria-modal="true"><button class="close" aria-label="关闭">×</button><img alt=""><div class="cap"></div></div>
+<button id="totop" aria-label="回到顶部">↑</button>
+
+<script>
+document.documentElement.classList.add('js');
+// 顶部进度条 + 回顶
+const prog = document.getElementById('progress'), totop = document.getElementById('totop');
+addEventListener('scroll', () => {
+  const h = document.documentElement;
+  prog.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+  totop.classList.toggle('show', h.scrollTop > 700);
+}, {passive:true});
+totop.onclick = () => scrollTo({top:0, behavior:'smooth'});
+// 导航高亮
+const links = [...document.querySelectorAll('.nav-links a')];
+const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+const navObs = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+}), {rootMargin:'-40% 0px -55% 0px'});
+secs.forEach(s => navObs.observe(s));
+// 揭示动画
+const revObs = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); revObs.unobserve(e.target); }
+}), {threshold:.12});
+document.querySelectorAll('.reveal').forEach(el => revObs.observe(el));
+// 计数器
+const cntObs = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  cntObs.unobserve(e.target);
+  const end = +e.target.dataset.count, t0 = performance.now();
+  const tick = t => { const p = Math.min((t - t0) / 1400, 1);
+    e.target.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}), {threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el => cntObs.observe(el));
+// ER 连线描画
+document.querySelectorAll('.er-edge').forEach(p => {
+  const L = p.getTotalLength();
+  p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+  p.style.transition = 'stroke-dashoffset 1.6s ease';
+});
+const erObs = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  erObs.unobserve(e.target);
+  e.target.querySelectorAll('.er-edge').forEach((p, i) => setTimeout(() => p.style.strokeDashoffset = 0, i * 90));
+}), {threshold:.3});
+const erFrame = document.querySelector('.er-frame');
+if (erFrame) erObs.observe(erFrame);
+// 灯箱
+const lb = document.getElementById('lightbox'), lbImg = lb.querySelector('img'), lbCap = lb.querySelector('.cap');
+document.querySelectorAll('.shot, .er-ver').forEach(f => f.addEventListener('click', () => {
+  lbImg.src = f.querySelector('img').src; lbCap.textContent = f.dataset.cap || '';
+  lb.classList.add('open'); document.body.style.overflow = 'hidden';
+}));
+const closeLb = () => { lb.classList.remove('open'); document.body.style.overflow = ''; };
+lb.querySelector('.close').onclick = closeLb;
+lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+// Hero 金尘粒子
+const cv = document.getElementById('dust'), cx = cv.getContext('2d');
+let W, H, ps = [];
+const resize = () => { W = cv.width = cv.offsetWidth; H = cv.height = cv.offsetHeight; };
+resize(); addEventListener('resize', resize);
+for (let i = 0; i < 70; i++) ps.push({x:Math.random(), y:Math.random(), r:.6 + Math.random()*1.8, s:.00006 + Math.random()*.00018, o:.15 + Math.random()*.5, ph:Math.random()*6.28});
+const draw = t => {
+  cx.clearRect(0, 0, W, H);
+  for (const p of ps) {
+    p.y -= p.s * 16; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); }
+    const a = p.o * (.55 + .45 * Math.sin(t / 900 + p.ph));
+    cx.beginPath(); cx.arc(p.x * W, p.y * H, p.r, 0, 6.283);
+    cx.fillStyle = 'rgba(201,162,39,' + a.toFixed(3) + ')'; cx.fill();
+  }
+  requestAnimationFrame(draw);
+};
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
