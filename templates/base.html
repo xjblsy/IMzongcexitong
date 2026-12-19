@@ -38,7 +38,12 @@
   </aside>
   <div class="main-shell">
     <header class="topbar">
-      <span class="breadcrumb">工作台 <span aria-hidden="true">/</span> <strong>{{ title }}</strong></span>
+      <nav class="breadcrumb" aria-label="面包屑导航">
+        {% for label, url in crumbs %}
+        {% if url %}<a href="{{ url }}">{{ label }}</a><span aria-hidden="true">/</span>
+        {% else %}<strong aria-current="page">{{ label }}</strong>{% endif %}
+        {% endfor %}
+      </nav>
       <div class="topbar-right">
         {% if years %}
         <form method="get" class="year-picker">

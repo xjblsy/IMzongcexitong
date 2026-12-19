@@ -147,12 +147,33 @@ def create_app(config=None):
         if connection is not None:
             connection.close()
 
+    def breadcrumbs():
+        """面包屑导航：工作台 → 模块 → 子页（按当前路由推导，无需各视图传参）。"""
+        account = g.get("account")
+        endpoint = request.endpoint or ""
+        if account is None or endpoint in ("login", "register"):
+            return []
+        hub = "监督工作台" if account.actor == "counselor" else "审核工作台"
+        routes = {
+            "student_workspace": (("我的申报", url_for("student_workspace")),),
+            "student_results": (("测评结果", url_for("student_results")),),
+            "analytics": (("测评统计", url_for("analytics")),),
+            "review": ((hub, url_for("review")),),
+            "review_detail": ((hub, url_for("review")),
+                              (f"条目 #{request.view_args.get('item_id', '')}", None)),
+            "base_scores": ((hub, url_for("review")), ("基础分录入", None)),
+            "publication": (("结果公示", url_for("publication")),),
+            "admin_console": (("账号管理", url_for("admin_console")),),
+            "change_password": (("修改密码", url_for("change_password")),),
+        }
+        return [("工作台", url_for("home"))] + list(routes.get(endpoint, ()))
+
     @app.context_processor
     def shared_context():
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(24)
         return {"account": g.get("account"), "csrf": session["csrf"],
-                "demo": bool(app.config["DEMO_ACCOUNTS"])}
+                "demo": bool(app.config["DEMO_ACCOUNTS"]), "crumbs": breadcrumbs()}
 
     @app.template_filter("date_cn")
     def date_cn(value):
@@ -674,6 +695,65 @@ def create_app(config=None):
         except connector.Error as error:
             flash(handle_db_error(error), "error")
         return redirect(url_for("review_detail", item_id=item_id), code=303)
+
+    @app.post("/review/batch")
+    @require("initial", "final")
+    def review_batch():
+        """批量审核：逐条复用 review_item 过程，不改动数据库结构与过程。
+
+        初审批量通过按各行给分；终审批量通过默认采用班级初审分，可逐行调整；
+        志愿项目只核对时长，不给分。被驳回需填写统一意见。
+        """
+        year = request.form.get("year", "")
+        selected_filter = request.form.get("filter", "pending")
+        decision = request.form.get("decision", "")
+        opinion = request.form.get("opinion", "").strip()
+        raw_ids = request.form.getlist("item_ids")
+        done, failed = [], []
+        try:
+            if decision not in {"pass", "return"}:
+                raise ValueError("请选择批量通过或批量驳回。")
+            if not raw_ids:
+                raise ValueError("请先勾选要批量处理的条目。")
+            if len(raw_ids) > 200:
+                raise ValueError("一次最多批量处理 200 条。")
+            item_ids = [int(value) for value in raw_ids]
+            if any(item_id <= 0 for item_id in item_ids):
+                raise ValueError("条目编号无效。")
+            if decision == "return" and not opinion:
+                raise ValueError("批量驳回须填写统一意见。")
+            for item_id in item_ids:
+                try:
+                    detail = call("read_review_item", item_id)[0]
+                    if not detail:
+                        failed.append(f"#{item_id} 不存在")
+                        continue
+                    item = detail[0]
+                    if item["status"] != g.account.actor + "_pending":
+                        failed.append(f"#{item_id} 当前状态不能由该角色审核")
+                        continue
+                    score = None
+                    if decision == "pass" and item["rule_key"] != "volunteer":
+                        raw_score = request.form.get(f"score_{item_id}", "").strip()
+                        if not raw_score and g.account.actor == "final" \
+                                and item["initial_score"] is not None:
+                            score = item["initial_score"]
+                        else:
+                            if not raw_score:
+                                raise ValueError("通过需给分")
+                            score = form_score(f"score_{item_id}")
+                    call("review_item", item_id, decision, opinion, score)
+                    done.append(f"#{item_id}")
+                except ValueError as error:
+                    failed.append(f"#{item_id}：{error}")
+                except connector.Error as error:
+                    failed.append(f"#{item_id}：{handle_db_error(error)}")
+            flash(f"批量处理完成：成功 {len(done)} 条。", "success")
+            if failed:
+                flash("未处理：" + "；".join(failed[:5]) + (" 等" if len(failed) > 5 else ""), "error")
+        except ValueError as error:
+            flash(str(error), "error")
+        return redirect(url_for("review", year=year or None, filter=selected_filter), code=303)
 
     @app.post("/review/<int:item_id>/note")
     @require("counselor")

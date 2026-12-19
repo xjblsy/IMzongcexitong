@@ -53,6 +53,33 @@ if (projectSelect && paperFields) {
   syncRuleFields();
 }
 
+// 批量审核：全选联动、已选计数、批量驳回时意见必填。
+const batchForm = document.querySelector("[data-batch-form]");
+if (batchForm) {
+  const items = [...batchForm.querySelectorAll("[data-batch-item]")];
+  const toggles = batchForm.querySelectorAll("[data-batch-toggle]");
+  const countEl = batchForm.querySelector("[data-batch-count]");
+  const opinion = batchForm.querySelector("[data-batch-opinion]");
+  const decisions = batchForm.querySelectorAll("[data-batch-decision]");
+  const sync = () => {
+    const checked = items.filter((item) => item.checked);
+    if (countEl) countEl.textContent = checked.length;
+    toggles.forEach((toggle) => {
+      toggle.checked = items.length > 0 && checked.length === items.length;
+      toggle.indeterminate = checked.length > 0 && checked.length < items.length;
+    });
+  };
+  items.forEach((item) => item.addEventListener("change", sync));
+  toggles.forEach((toggle) => toggle.addEventListener("change", () => {
+    items.forEach((item) => { item.checked = toggle.checked; });
+    sync();
+  }));
+  decisions.forEach((button) => button.addEventListener("click", () => {
+    if (opinion) opinion.required = button.dataset.batchDecision === "return";
+  }));
+  sync();
+}
+
 // 辅导员与院系终审为全系范围，不绑定班级；班级字段仅班级工作小组初审可见。
 const staffRole = document.querySelector("select[name=role]");
 const classBinding = document.querySelector("[data-class-binding]");
